@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bài tập 18 - Memory Card Flip Game</title>
+
+<style>
+/* ===== RESET ===== */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* ===== BODY ===== */
+body {
+  font-family: Arial, sans-serif;
+  background: #f4f6f8;
+  display: flex;
+  justify-content: center;
+  padding: 20px;
+}
+
+main {
+  max-width: 500px;
+  width: 100%;
+  text-align: center;
+}
+
+/* ===== HEADER ===== */
+header h1 {
+  margin-bottom: 10px;
+}
+
+#moves {
+  margin-bottom: 15px;
+  font-weight: bold;
+}
+
+/* ===== GAME GRID ===== */
+.game-board {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  perspective: 1000px;
+}
+
+/* Mobile: 2 cột */
+@media (max-width: 600px) {
+  .game-board {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ===== CARD ===== */
+.card {
+  position: relative;
+  width: 100%;
+  padding-top: 100%;
+  cursor: pointer;
+}
+
+.card-inner {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.6s;
+  transform-style: preserve-3d;
+}
+
+.card.flip .card-inner {
+  transform: rotateY(180deg);
+}
+
+/* Hover effect */
+.card:hover {
+  transform: scale(1.03);
+}
+
+/* ===== CARD FACE ===== */
+.card-front,
+.card-back {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 2rem;
+  border-radius: 10px;
+  backface-visibility: hidden;
+}
+
+/* Mặt trước */
+.card-front {
+  background: #0d6efd;
+  color: #fff;
+}
+
+/* Mặt sau */
+.card-back {
+  background: #ffffff;
+  transform: rotateY(180deg);
+}
+
+/* ===== BUTTON ===== */
+button {
+  margin-top: 15px;
+  padding: 8px 15px;
+  border: none;
+  background: #198754;
+  color: #fff;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #157347;
+}
+</style>
+</head>
+
+<body>
+<main>
+  <header>
+    <h1>🧠 Memory Card Game</h1>
+    <div id="moves">Lượt click: 0</div>
+  </header>
+
+  <section class="game-board" id="gameBoard"></section>
+
+  <footer>
+    <button onclick="resetGame()">Chơi lại</button>
+  </footer>
+</main>
+
+<script>
+/* ===== DATA ===== */
+const icons = ['🍎','🍌','🍇','🍒'];
+let cards = [...icons, ...icons]; // 4 cặp
+
+let firstCard = null;
+let secondCard = null;
+let lockBoard = false;
+let moves = 0;
+let matchedPairs = 0;
+
+const board = document.getElementById('gameBoard');
+const movesText = document.getElementById('moves');
+
+/* ===== SHUFFLE ===== */
+function shuffle(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+}
+
+/* ===== CREATE BOARD ===== */
+function createBoard() {
+  board.innerHTML = '';
+  shuffle(cards);
+  cards.forEach(icon => {
+    const card = document.createElement('div');
+    card.classList.add('card');
+    card.dataset.icon = icon;
+
+    card.innerHTML = `
+      <div class="card-inner">
+        <div class="card-front">?</div>
+        <div class="card-back">${icon}</div>
+      </div>
+    `;
+
+    card.addEventListener('click', flipCard);
+    board.appendChild(card);
+  });
+}
+
+/* ===== FLIP LOGIC ===== */
+function flipCard() {
+  if (lockBoard || this === firstCard) return;
+
+  this.classList.add('flip');
+
+  if (!firstCard) {
+    firstCard = this;
+    return;
+  }
+
+  secondCard = this;
+  moves++;
+  movesText.textContent = `Lượt click: ${moves}`;
+
+  checkMatch();
+}
+
+/* ===== CHECK MATCH ===== */
+function checkMatch() {
+  const isMatch =
+    firstCard.dataset.icon === secondCard.dataset.icon;
+
+  isMatch ? disableCards() : unflipCards();
+}
+
+function disableCards() {
+  firstCard.removeEventListener('click', flipCard);
+  secondCard.removeEventListener('click', flipCard);
+  matchedPairs++;
+
+  resetTurn();
+
+  if (matchedPairs === icons.length) {
+    setTimeout(() => {
+      alert(`🎉 Bạn đã thắng sau ${moves} lượt click!`);
+    }, 300);
+  }
+}
+
+function unflipCards() {
+  lockBoard = true;
+  setTimeout(() => {
+    firstCard.classList.remove('flip');
+    secondCard.classList.remove('flip');
+    resetTurn();
+  }, 800);
+}
+
+function resetTurn() {
+  [firstCard, secondCard, lockBoard] = [null, null, false];
+}
+
+/* ===== RESET GAME ===== */
+function resetGame() {
+  moves = 0;
+  matchedPairs = 0;
+  movesText.textContent = 'Lượt click: 0';
+  createBoard();
+}
+
+/* ===== START ===== */
+createBoard();
+</script>
+</body>
+</html>
